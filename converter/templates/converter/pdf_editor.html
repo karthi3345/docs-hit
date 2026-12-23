@@ -586,7 +586,7 @@
                     ctx.textBaseline = 'top';
                     ctx.fillText(ann.text, ann.x * canvas.width, ann.y * canvas.height);
                 } else if (ann.type === 'whiteout') {
-                    ctx.fillStyle = '#ffffff';
+                    ctx.fillStyle = ann.bgColor || '#ffffff';
                     ctx.fillRect(ann.x * canvas.width, ann.y * canvas.height, ann.w * canvas.width, ann.h * canvas.height);
                 } else if (ann.type === 'highlight') {
                     ctx.fillStyle = 'rgba(255, 235, 59, 0.45)';
