@@ -1,92 +1,141 @@
 {% extends "converter/base.html" %}
 
-{% block title %}Edit PDF | Docs Hit{% endblock %}
+{% block title %}Edit PDF — Docs Hit{% endblock %}
 
 {% block extra_head %}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <style>
-    .editor-shell {
+    .pe-shell {
         background: #fff;
-        border: 1px solid var(--border);
+        border: 1px solid var(--border, #e4e4ee);
         border-radius: 14px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        min-height: 78vh;
     }
-    .toolbar {
+    .pe-topbar {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 10px;
-        padding: 12px 18px;
-        background: var(--sand);
-        border-bottom: 1px solid var(--border);
-        border-radius: 14px 14px 0 0;
-        position: sticky;
-        top: 0;
-        z-index: 9;
+        gap: 8px;
+        padding: 10px 16px;
+        background: #f8f8fc;
+        border-bottom: 1px solid #e4e4ee;
     }
-    .tb-btn {
+    .pe-btn {
         background: #fff;
-        border: 1px solid var(--border);
-        padding: 8px 14px;
+        border: 1px solid #dcdce6;
+        padding: 7px 12px;
         border-radius: 8px;
         cursor: pointer;
         font-weight: 600;
-        font-size: 0.9rem;
-        color: var(--text);
+        font-size: 0.86rem;
+        color: #222230;
     }
-    .tb-btn.active {
-        background: var(--primary);
-        color: var(--primary-text);
-        border-color: var(--primary);
+    .pe-btn.active {
+        background: #ffc800;
+        color: #1f1f1f;
+        border-color: #ffc800;
     }
-    .tb-btn.primary {
-        background: var(--primary);
-        color: var(--primary-text);
-        border-color: var(--primary);
+    .pe-btn.primary {
+        background: #ffc800;
+        color: #1f1f1f;
+        border-color: #ffc800;
+        font-weight: 700;
         margin-left: auto;
-        font-weight: 700;
     }
-    .tb-input {
-        padding: 6px 10px;
-        border: 1px solid var(--border);
+    .pe-info {
+        font-size: 0.82rem;
+        color: #646478;
+        margin-left: 6px;
+    }
+    .pe-workspace {
+        display: grid;
+        grid-template-columns: 200px 1fr 250px;
+        flex: 1;
+        min-height: 600px;
+    }
+    .pe-left {
+        border-right: 1px solid #e4e4ee;
+        background: #fafafe;
+        padding: 12px;
+        overflow-y: auto;
+        max-height: 75vh;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .pe-thumb {
+        border: 2px solid transparent;
         border-radius: 8px;
-        font-size: 0.9rem;
-    }
-    .upload-prompt {
-        text-align: center;
-        padding: 60px 20px;
-    }
-    .upload-btn {
-        display: inline-block;
-        background: var(--primary);
-        color: var(--primary-text);
-        font-weight: 700;
-        padding: 14px 28px;
-        border-radius: 10px;
+        padding: 6px;
+        background: #fff;
         cursor: pointer;
-        margin-top: 14px;
+        text-align: center;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.05);
     }
-    .pages-container {
-        padding: 24px;
-        background: var(--sky);
+    .pe-thumb.active { border-color: #ffc800; }
+    .pe-thumb canvas { width: 100%; height: auto; display: block; border-radius: 4px; }
+    .pe-thumb-actions {
+        display: flex;
+        justify-content: center;
+        gap: 4px;
+        margin-top: 6px;
+        flex-wrap: wrap;
+    }
+    .pe-mini {
+        font-size: 0.72rem;
+        padding: 2px 6px;
+        border: 1px solid #dcdce6;
+        background: #fff;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+    .pe-center {
+        background: #e9e9f0;
+        padding: 20px;
+        overflow: auto;
+        max-height: 75vh;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 24px;
-        min-height: 400px;
-        overflow-x: auto;
-        border-radius: 0 0 14px 14px;
+        gap: 20px;
+    }
+    .pe-right {
+        border-left: 1px solid #e4e4ee;
+        background: #fafafe;
+        padding: 14px;
+        overflow-y: auto;
+        max-height: 75vh;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .pe-field label {
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #444;
+        margin-bottom: 4px;
+    }
+    .pe-field input, .pe-field select {
+        width: 100%;
+        padding: 7px 9px;
+        border: 1px solid #dcdce6;
+        border-radius: 7px;
+        font-size: 0.86rem;
+    }
+    .pe-upload {
+        text-align: center;
+        padding: 70px 20px;
+        margin: auto;
     }
     .page-wrapper {
         position: relative;
         box-shadow: 0 6px 20px rgba(0,0,0,0.12);
         background: #fff;
-        max-width: 100%;
-        overflow: hidden;
-    }
-    .page-wrapper canvas {
-        max-width: 100%;
-        height: auto !important;
-        display: block;
     }
     .page-wrapper canvas.overlay-canvas {
         position: absolute;
@@ -95,153 +144,166 @@
         cursor: crosshair;
         touch-action: none;
     }
-    @media (max-width: 768px) {
-        .toolbar {
-            top: 0;
-            padding: 10px;
-            gap: 6px;
-        }
-        .tb-btn, .tb-input {
-            font-size: 0.8rem;
-            padding: 6px 10px;
-        }
-        .pages-container {
-            padding: 10px;
-            gap: 14px;
-        }
+    @media (max-width: 960px) {
+        .pe-workspace { grid-template-columns: 1fr; }
+        .pe-left, .pe-right { max-height: none; border: none; border-bottom: 1px solid #e4e4ee; }
     }
-    .ctx-menu {
-        position: fixed;
-        background: #fff;
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        box-shadow: 0 8px 24px rgba(0,0,0,0.14);
-        padding: 6px;
-        min-width: 160px;
-        z-index: 100;
-        display: none;
-    }
-    .ctx-item {
-        display: block;
-        width: 100%;
-        text-align: left;
-        background: none;
-        border: none;
-        padding: 8px 12px;
-        border-radius: 6px;
-        cursor: pointer;
-        font-size: 0.9rem;
-        font-weight: 600;
-        color: var(--text);
-    }
-    .ctx-item:hover {
-        background: var(--primary);
-        color: var(--primary-text);
-    }
-    .ctx-item.danger { color: #c62828; }
-    .ctx-item.danger:hover { background: #ffebee; color: #b71c1c; }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="wrap" style="padding-block: 28px 72px;">
-<div style="margin-bottom: 14px;">
-    <a href="{% url 'home' %}" style="color: var(--teal); font-weight: 600;">Back to all tools</a>
+<div style="margin-bottom: 12px;">
+    <a href="{% url 'home' %}" style="color: #646478; text-decoration: none; font-weight: 600;">&larr; Back to all tools</a>
 </div>
 
-<div class="editor-shell">
-    <div class="toolbar" id="toolbar" style="display: none;">
-        <button type="button" class="tb-btn active" data-mode="text">Add Text</button>
-        <button type="button" class="tb-btn" data-mode="draw">Draw</button>
-        <button type="button" class="tb-btn" data-mode="whiteout">Whiteout</button>
-        <label class="tb-btn" style="margin: 0;">
-            Add Image
+<div class="pe-shell">
+    <div class="pe-topbar" id="topbar" style="display: none;">
+        <label class="pe-btn" style="margin: 0;">
+            Open PDF
+            <input type="file" id="pdf-input-top" accept=".pdf" style="display: none;">
+        </label>
+        <button type="button" class="pe-btn active" data-mode="text">Text</button>
+        <button type="button" class="pe-btn" data-mode="highlight">Highlight</button>
+        <button type="button" class="pe-btn" data-mode="draw">Draw / Sign</button>
+        <button type="button" class="pe-btn" data-mode="rect">Shape</button>
+        <button type="button" class="pe-btn" data-mode="whiteout">Whiteout</button>
+        <label class="pe-btn" style="margin: 0;">
+            Image
             <input type="file" id="img-insert-input" accept="image/*" style="display: none;">
         </label>
-        <button type="button" class="tb-btn" id="crop-img-btn" title="Crop active image">Crop Image</button>
-        <input type="color" id="color-picker" value="#000000" title="Color" style="height: 34px; width: 42px; border: none; background: none; cursor: pointer;">
-        <input type="number" id="font-size" class="tb-input" value="16" min="8" max="72" style="width: 70px;" title="Font size">
-        <button type="button" class="tb-btn" id="bold-btn" style="font-weight: 800;" title="Toggle Bold">B</button>
-        <select id="symbol-picker" class="tb-input" title="Insert Bullet / Symbol">
-            <option value="">+ Symbol</option>
-            <option value="• ">• Bullet</option>
-            <option value="✓ ">✓ Check</option>
-            <option value="★ ">★ Star</option>
-            <option value="→ ">→ Arrow</option>
-            <option value="© ">© Copyright</option>
-            <option value="® ">® Registered</option>
-            <option value="™ ">™ Trademark</option>
-            <option value="§ ">§ Section</option>
-        </select>
-        <input type="text" id="watermark-input" class="tb-input" placeholder="Watermark (optional)" style="width: 150px;">
-        <label style="display: flex; align-items: center; gap: 5px; font-size: 0.88rem; font-weight: 600; cursor: pointer;">
-            <input type="checkbox" id="pagination-check"> Page Numbers
-        </label>
-        <button type="button" class="tb-btn" id="undo-btn">Undo</button>
-        <button type="button" class="tb-btn primary" id="apply-btn">Apply &amp; Download PDF</button>
+        <button type="button" class="pe-btn" id="undo-btn">Undo</button>
+        <button type="button" class="pe-btn" id="redo-btn">Redo</button>
+        <button type="button" class="pe-btn" id="zoom-out">-</button>
+        <span id="zoom-label" style="font-size: 0.82rem; font-weight: 700;">100%</span>
+        <button type="button" class="pe-btn" id="zoom-in">+</button>
+        <span class="pe-info" id="file-info"></span>
+        <button type="button" class="pe-btn primary" id="download-btn">Save &amp; Download PDF</button>
     </div>
 
-    <div class="upload-prompt" id="upload-prompt">
-        <h1>Edit PDF Visually</h1>
-        <p style="color: var(--muted); margin-top: 6px;">Add text, draw, or whiteout content directly on your PDF pages.</p>
-        <label class="upload-btn">
+    <div class="pe-upload" id="upload-prompt">
+        <h1>PDF Editor</h1>
+        <p style="color: #646478; margin: 8px 0 18px;">Edit text, add images &amp; signatures, highlight, reorder, rotate, delete pages, and download — 100% free &amp; private.</p>
+        <label class="pe-btn primary" style="padding: 13px 26px; display: inline-block;">
             Select PDF File
             <input type="file" id="pdf-input" accept=".pdf" style="display: none;">
         </label>
     </div>
 
-    <div class="pages-container" id="pages-container" style="display: none;"></div>
+    <div class="pe-workspace" id="workspace" style="display: none;">
+        <aside class="pe-left" id="thumbs-panel"></aside>
+        <section class="pe-center" id="pages-container"></section>
+        <aside class="pe-right">
+            <div class="pe-field">
+                <label>Font Family</label>
+                <select id="font-family">
+                    <option value="Helvetica">Helvetica (Sans)</option>
+                    <option value="TimesRoman">Times New Roman</option>
+                    <option value="Courier">Courier (Mono)</option>
+                </select>
+            </div>
+            <div class="pe-field">
+                <label>Font Size</label>
+                <input type="number" id="font-size" value="15" min="8" max="72">
+            </div>
+            <div class="pe-field">
+                <label>Style</label>
+                <div style="display: flex; gap: 6px;">
+                    <button type="button" class="pe-btn" id="bold-btn" style="flex: 1; font-weight: 800;">B</button>
+                    <button type="button" class="pe-btn" id="italic-btn" style="flex: 1; font-style: italic;">I</button>
+                </div>
+            </div>
+            <div class="pe-field">
+                <label>Color</label>
+                <input type="color" id="color-picker" value="#1f1f1f" style="height: 36px; padding: 2px;">
+            </div>
+            <hr style="border: none; border-top: 1px solid #e4e4ee;">
+            <div class="pe-field">
+                <label>Watermark (Optional)</label>
+                <input type="text" id="watermark-input" placeholder="e.g. CONFIDENTIAL">
+            </div>
+            <div class="pe-field">
+                <label>Header Text (Optional)</label>
+                <input type="text" id="header-input" placeholder="Top of every page">
+            </div>
+            <div class="pe-field">
+                <label>Footer Text (Optional)</label>
+                <input type="text" id="footer-input" placeholder="Bottom of every page">
+            </div>
+            <label style="display: flex; align-items: center; gap: 6px; font-size: 0.86rem; font-weight: 600; cursor: pointer;">
+                <input type="checkbox" id="pagination-check"> Add Page Numbers
+            </label>
+            <button type="button" class="pe-btn" id="insert-blank-btn">+ Insert Blank Page</button>
+        </aside>
+    </div>
 </div>
-
-</div>
-<div class="ctx-menu" id="ctx-menu">
-    <button type="button" class="ctx-item" id="ctx-text">Add Text</button>
-    <button type="button" class="ctx-item" id="ctx-draw">Draw</button>
-    <button type="button" class="ctx-item" id="ctx-whiteout">Whiteout</button>
-    <button type="button" class="ctx-item" id="ctx-crop" style="display: none;">Crop Image</button>
-    <button type="button" class="ctx-item danger" id="ctx-delete-img" style="display: none;">Delete Image</button>
-    <button type="button" class="ctx-item danger" id="ctx-delete-text" style="display: none;">Delete Text</button>
-    <button type="button" class="ctx-item" id="ctx-undo">Undo</button>
-</div>
-
-<form id="submit-form" method="post" enctype="multipart/form-data" style="display: none;">
-    {% csrf_token %}
-    <input type="file" name="files" id="form-file">
-    <input type="hidden" name="annotations" id="form-annotations">
-    <input type="hidden" name="watermark_text" id="form-watermark">
-    <input type="hidden" name="add_pagination" id="form-pagination">
-</form>
 
 <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
+    let pdfBytes = null;
+    let pdfJsDoc = null;
+    let pagesState = []; // { origIndex: number|null, rotate: 0|90|180|270, id: string }
+    let annotations = [];
+    let redoStack = [];
     let currentMode = 'text';
     let isBold = false;
+    let isItalic = false;
+    let zoomScale = 1.25;
     let pendingImage = null;
-    let annotations = [];
-    let selectedFile = null;
-    let pageOverlays = [];
-    let pdfTextItems = [];
-    let ctxTargetImage = null;
-    let ctxTargetText = null;
+    let pageOverlays = {};
+    let pdfTextItems = {};
 
-    const toolbar = document.getElementById('toolbar');
+    const topbar = document.getElementById('topbar');
+    const workspace = document.getElementById('workspace');
     const uploadPrompt = document.getElementById('upload-prompt');
+    const thumbsPanel = document.getElementById('thumbs-panel');
     const pagesContainer = document.getElementById('pages-container');
-    const pdfInput = document.getElementById('pdf-input');
 
-    document.querySelectorAll('.tb-btn[data-mode]').forEach(btn => {
+    document.querySelectorAll('.pe-btn[data-mode]').forEach(btn => {
         btn.addEventListener('click', () => {
-            document.querySelectorAll('.tb-btn[data-mode]').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.pe-btn[data-mode]').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             currentMode = btn.dataset.mode;
         });
     });
 
     const boldBtn = document.getElementById('bold-btn');
-    boldBtn.addEventListener('click', () => {
-        isBold = !isBold;
-        boldBtn.classList.toggle('active', isBold);
+    const italicBtn = document.getElementById('italic-btn');
+    boldBtn.addEventListener('click', () => { isBold = !isBold; boldBtn.classList.toggle('active', isBold); });
+    italicBtn.addEventListener('click', () => { isItalic = !isItalic; italicBtn.classList.toggle('active', isItalic); });
+
+    document.getElementById('undo-btn').addEventListener('click', () => {
+        if (annotations.length) {
+            redoStack.push(annotations.pop());
+            redrawAll();
+        }
+    });
+    document.getElementById('redo-btn').addEventListener('click', () => {
+        if (redoStack.length) {
+            annotations.push(redoStack.pop());
+            redrawAll();
+        }
+    });
+
+    document.getElementById('zoom-in').addEventListener('click', () => {
+        zoomScale = Math.min(2.2, zoomScale + 0.2);
+        document.getElementById('zoom-label').textContent = Math.round((zoomScale / 1.25) * 100) + '%';
+        renderAllPages();
+    });
+    document.getElementById('zoom-out').addEventListener('click', () => {
+        zoomScale = Math.max(0.6, zoomScale - 0.2);
+        document.getElementById('zoom-label').textContent = Math.round((zoomScale / 1.25) * 100) + '%';
+        renderAllPages();
+    });
+
+    ['watermark-input', 'header-input', 'footer-input', 'pagination-check'].forEach(id => {
+        document.getElementById(id).addEventListener('input', redrawAll);
+        document.getElementById(id).addEventListener('change', redrawAll);
+    });
+
+    document.getElementById('insert-blank-btn').addEventListener('click', () => {
+        pagesState.push({ origIndex: null, rotate: 0, id: 'blank_' + Date.now() });
+        renderAllPages();
     });
 
     document.getElementById('img-insert-input').addEventListener('change', (e) => {
@@ -253,211 +315,132 @@
             img.onload = () => {
                 pendingImage = { dataUrl: reader.result, img, aspect: img.height / img.width };
                 currentMode = 'image';
-                document.querySelectorAll('.tb-btn[data-mode]').forEach(b => b.classList.remove('active'));
-                alert('Image loaded! Click anywhere on a PDF page to place it.');
+                document.querySelectorAll('.pe-btn[data-mode]').forEach(b => b.classList.remove('active'));
             };
             img.src = reader.result;
         };
         reader.readAsDataURL(file);
     });
 
-    const ctxMenu = document.getElementById('ctx-menu');
-    const ctxCrop = document.getElementById('ctx-crop');
-    const ctxDeleteImg = document.getElementById('ctx-delete-img');
-    const ctxDeleteText = document.getElementById('ctx-delete-text');
-
-    document.addEventListener('click', () => { ctxMenu.style.display = 'none'; });
-
-    function setMode(mode) {
-        currentMode = mode;
-        document.querySelectorAll('.tb-btn[data-mode]').forEach(b => {
-            b.classList.toggle('active', b.dataset.mode === mode);
-        });
-    }
-
-    document.getElementById('ctx-text').addEventListener('click', () => setMode('text'));
-    document.getElementById('ctx-draw').addEventListener('click', () => setMode('draw'));
-    document.getElementById('ctx-whiteout').addEventListener('click', () => setMode('whiteout'));
-    document.getElementById('ctx-undo').addEventListener('click', () => { annotations.pop(); redrawAll(); });
-    ctxCrop.addEventListener('click', () => {
-        if (ctxTargetImage) cropImageAnn(ctxTargetImage);
-    });
-    ctxDeleteImg.addEventListener('click', () => {
-        if (ctxTargetImage) {
-            annotations = annotations.filter(a => a !== ctxTargetImage);
-            ctxTargetImage = null;
-            redrawAll();
-        }
-    });
-    ctxDeleteText.addEventListener('click', () => {
-        if (ctxTargetText) {
-            annotations = annotations.filter(a => a !== ctxTargetText);
-            ctxTargetText = null;
-            redrawAll();
-        }
-    });
-
-    function cropImageAnn(targetImg) {
-        if (!targetImg || !targetImg._img) return;
-        const src = targetImg._img;
-        const cw = Math.max(20, Math.round(src.width * 0.8));
-        const ch = Math.max(20, Math.round(src.height * 0.8));
-        const sx = Math.round((src.width - cw) / 2);
-        const sy = Math.round((src.height - ch) / 2);
-        const off = document.createElement('canvas');
-        off.width = cw;
-        off.height = ch;
-        off.getContext('2d').drawImage(src, sx, sy, cw, ch, 0, 0, cw, ch);
-        const newDataUrl = off.toDataURL('image/png');
-        const newImg = new Image();
-        newImg.onload = () => {
-            targetImg.dataUrl = newDataUrl;
-            targetImg._img = newImg;
-            targetImg.w *= 0.8;
-            targetImg.h *= 0.8;
-            redrawAll();
-        };
-        newImg.src = newDataUrl;
-    }
-
-    document.getElementById('crop-img-btn').addEventListener('click', () => {
-        const lastImg = [...annotations].reverse().find(a => a.type === 'image' && a._img);
-        if (lastImg) cropImageAnn(lastImg);
-    });
-
-    document.getElementById('undo-btn').addEventListener('click', () => {
-        annotations.pop();
-        redrawAll();
-    });
-
-    document.getElementById('pagination-check').addEventListener('change', redrawAll);
-    document.getElementById('watermark-input').addEventListener('input', redrawAll);
-
-    document.getElementById('apply-btn').addEventListener('click', () => {
-        if (!selectedFile) return;
-        const dt = new DataTransfer();
-        dt.items.add(selectedFile);
-        document.getElementById('form-file').files = dt.files;
-        document.getElementById('form-annotations').value = JSON.stringify(annotations);
-        document.getElementById('form-watermark').value = document.getElementById('watermark-input').value;
-        document.getElementById('form-pagination').value = document.getElementById('pagination-check').checked ? '1' : '0';
-        document.getElementById('submit-form').submit();
-    });
-
-    pdfInput.addEventListener('change', async (e) => {
-        const file = e.target.files[0];
+    async function loadPdfFile(file) {
         if (!file) return;
-        selectedFile = file;
-        const arrayBuffer = await file.arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-
-        uploadPrompt.style.display = 'none';
-        toolbar.style.display = 'flex';
-        pagesContainer.style.display = 'flex';
-        pagesContainer.innerHTML = '';
-        pageOverlays = [];
+        pdfBytes = new Uint8Array(await file.arrayBuffer());
+        pdfJsDoc = await pdfjsLib.getDocument({ data: pdfBytes.slice() }).promise;
+        pagesState = Array.from({ length: pdfJsDoc.numPages }, (_, i) => ({
+            origIndex: i,
+            rotate: 0,
+            id: 'p_' + i + '_' + Date.now(),
+        }));
         annotations = [];
-        pdfTextItems = [];
+        redoStack = [];
+        const kb = (file.size / 1024).toFixed(0);
+        document.getElementById('file-info').textContent = `${file.name} (${kb} KB • ${pdfJsDoc.numPages} pages)`;
+        uploadPrompt.style.display = 'none';
+        topbar.style.display = 'flex';
+        workspace.style.display = 'grid';
+        await renderAllPages();
+    }
 
-        for (let i = 1; i <= pdf.numPages; i++) {
-            const page = await pdf.getPage(i);
-            const viewport = page.getViewport({ scale: 1.35 });
+    document.getElementById('pdf-input').addEventListener('change', (e) => loadPdfFile(e.target.files[0]));
+    document.getElementById('pdf-input-top').addEventListener('change', (e) => loadPdfFile(e.target.files[0]));
 
-            const textContent = await page.getTextContent();
-            const styles = textContent.styles || {};
-            const rawItems = textContent.items
-                .filter(it => it.str && it.str.trim())
-                .map(it => {
-                    const tx = pdfjsLib.Util.transform(viewport.transform, it.transform);
-                    const fontSize = Math.hypot(tx[2], tx[3]) || 14;
-                    const baselineY = tx[5];
-                    const x = tx[4] / viewport.width;
-                    const y = (baselineY - fontSize) / viewport.height;
-                    const w = (it.width * viewport.scale) / viewport.width;
-                    const h = (fontSize * 1.15) / viewport.height;
-                    const styleObj = styles[it.fontName] || {};
-                    let realFontName = '';
-                    try {
-                        const fontObj = page.commonObjs.get(it.fontName);
-                        realFontName = (fontObj && fontObj.name) ? fontObj.name : '';
-                    } catch (_) {}
-                    const fontInfo = (realFontName + ' ' + (it.fontName || '') + ' ' + (styleObj.fontFamily || '')).toLowerCase();
-                    const bold = /bold|black|heavy|demi|700|800|900/.test(fontInfo);
-                    return { str: it.str, x, y, w, h, baselineY, pxFontSize: fontSize, fontSize: Math.round(fontSize / 1.35), bold };
-                });
+    async function renderAllPages() {
+        thumbsPanel.innerHTML = '';
+        pagesContainer.innerHTML = '';
+        pageOverlays = {};
+        pdfTextItems = {};
 
-            // Group text spans sharing the same baseline into full editable lines (Sejda-style)
-            rawItems.sort((a, b) => a.baselineY - b.baselineY || a.x - b.x);
-            const lines = [];
-            for (const it of rawItems) {
-                const line = lines.find(l => Math.abs(l.baselineY - it.baselineY) <= Math.max(l.pxFontSize, it.pxFontSize) * 0.4);
-                if (line) {
-                    const prevEnd = line.x + line.w;
-                    const gap = it.x - prevEnd;
-                    const space = gap > (it.pxFontSize * 0.15) / viewport.width ? ' ' : '';
-                    line.str = line.str + space + it.str;
-                    line.x = Math.min(line.x, it.x);
-                    line.w = Math.max(line.x + line.w, it.x + it.w) - line.x;
-                    line.y = Math.min(line.y, it.y);
-                    line.h = Math.max(line.h, it.h);
-                    line.bold = line.bold || it.bold;
-                } else {
-                    lines.push({ ...it });
-                }
-            }
-            pdfTextItems.push(lines);
-
+        for (let idx = 0; idx < pagesState.length; idx++) {
+            const st = pagesState[idx];
             const wrapper = document.createElement('div');
             wrapper.className = 'page-wrapper';
-            wrapper.style.width = viewport.width + 'px';
-            wrapper.style.height = viewport.height + 'px';
+            wrapper.id = 'page-wrap-' + idx;
 
             const pdfCanvas = document.createElement('canvas');
-            pdfCanvas.width = viewport.width;
-            pdfCanvas.height = viewport.height;
-            await page.render({ canvasContext: pdfCanvas.getContext('2d'), viewport }).promise;
+            const thumbCanvas = document.createElement('canvas');
+
+            if (st.origIndex !== null) {
+                const page = await pdfJsDoc.getPage(st.origIndex + 1);
+                const vp = page.getViewport({ scale: zoomScale, rotation: st.rotate });
+                pdfCanvas.width = vp.width;
+                pdfCanvas.height = vp.height;
+                wrapper.style.width = vp.width + 'px';
+                wrapper.style.height = vp.height + 'px';
+                await page.render({ canvasContext: pdfCanvas.getContext('2d'), viewport: vp }).promise;
+
+                const tvp = page.getViewport({ scale: 0.25, rotation: st.rotate });
+                thumbCanvas.width = tvp.width;
+                thumbCanvas.height = tvp.height;
+                await page.render({ canvasContext: thumbCanvas.getContext('2d'), viewport: tvp }).promise;
+
+                const tc = await page.getTextContent();
+                pdfTextItems[st.id] = tc.items.filter(it => it.str && it.str.trim()).map(it => {
+                    const tx = pdfjsLib.Util.transform(vp.transform, it.transform);
+                    const fontSize = Math.hypot(tx[2], tx[3]) || 14;
+                    return {
+                        str: it.str,
+                        x: tx[4] / vp.width,
+                        y: (tx[5] - fontSize) / vp.height,
+                        w: (it.width * vp.scale) / vp.width,
+                        h: (fontSize * 1.2) / vp.height,
+                        fontSize: Math.round(fontSize / zoomScale),
+                    };
+                });
+            } else {
+                pdfCanvas.width = 612 * zoomScale;
+                pdfCanvas.height = 792 * zoomScale;
+                wrapper.style.width = pdfCanvas.width + 'px';
+                wrapper.style.height = pdfCanvas.height + 'px';
+                thumbCanvas.width = 120;
+                thumbCanvas.height = 155;
+                pdfTextItems[st.id] = [];
+            }
 
             const overlay = document.createElement('canvas');
             overlay.className = 'overlay-canvas';
-            overlay.width = viewport.width;
-            overlay.height = viewport.height;
-            overlay.dataset.page = i - 1;
-
-            attachCanvasEvents(overlay, i - 1);
-            pageOverlays.push(overlay);
+            overlay.width = pdfCanvas.width;
+            overlay.height = pdfCanvas.height;
+            attachEvents(overlay, st.id);
+            pageOverlays[st.id] = overlay;
 
             wrapper.appendChild(pdfCanvas);
             wrapper.appendChild(overlay);
             pagesContainer.appendChild(wrapper);
+
+            // Thumbnail card
+            const thumb = document.createElement('div');
+            thumb.className = 'pe-thumb';
+            thumb.appendChild(thumbCanvas);
+            const label = document.createElement('div');
+            label.style.fontSize = '0.75rem';
+            label.style.marginTop = '4px';
+            label.textContent = `Page ${idx + 1}`;
+            thumb.appendChild(label);
+
+            const acts = document.createElement('div');
+            acts.className = 'pe-thumb-actions';
+            acts.innerHTML = `
+                <button class="pe-mini" title="Rotate 90°">↻</button>
+                <button class="pe-mini" title="Duplicate">⧉</button>
+                <button class="pe-mini" title="Move Up">↑</button>
+                <button class="pe-mini" title="Move Down">↓</button>
+                <button class="pe-mini" title="Delete" style="color:#c62828;">✕</button>
+            `;
+            const [rotB, dupB, upB, dnB, delB] = acts.querySelectorAll('button');
+            rotB.onclick = (e) => { e.stopPropagation(); st.rotate = (st.rotate + 90) % 360; renderAllPages(); };
+            dupB.onclick = (e) => { e.stopPropagation(); pagesState.splice(idx + 1, 0, { ...st, id: 'dup_' + Date.now() }); renderAllPages(); };
+            upB.onclick = (e) => { e.stopPropagation(); if (idx > 0) { [pagesState[idx - 1], pagesState[idx]] = [pagesState[idx], pagesState[idx - 1]]; renderAllPages(); } };
+            dnB.onclick = (e) => { e.stopPropagation(); if (idx < pagesState.length - 1) { [pagesState[idx + 1], pagesState[idx]] = [pagesState[idx], pagesState[idx + 1]]; renderAllPages(); } };
+            delB.onclick = (e) => { e.stopPropagation(); if (pagesState.length > 1) { pagesState.splice(idx, 1); renderAllPages(); } };
+            thumb.appendChild(acts);
+            thumb.onclick = () => wrapper.scrollIntoView({ behavior: 'smooth' });
+            thumbsPanel.appendChild(thumb);
         }
-    });
+        redrawAll();
+    }
 
-    function attachCanvasEvents(canvas, pageIdx) {
-        let drawing = false;
-        let currentStroke = null;
-        let startPt = null;
-        let draggingImage = null;
-        let resizingImage = null;
-        let dragOffset = { x: 0, y: 0 };
-
-        canvas.addEventListener('contextmenu', (e) => {
-            e.preventDefault();
-            const rect = canvas.getBoundingClientRect();
-            const x = (e.clientX - rect.left) / canvas.width;
-            const y = (e.clientY - rect.top) / canvas.height;
-            ctxTargetImage = [...annotations].reverse().find(
-                a => a.page === pageIdx && a.type === 'image' && x >= a.x && x <= a.x + a.w && y >= a.y && y <= a.y + a.h
-            ) || null;
-            ctxTargetText = [...annotations].reverse().find(
-                a => a.page === pageIdx && a.type === 'text' && Math.abs(x - a.x) <= 0.15 && Math.abs(y - a.y) <= 0.04
-            ) || null;
-            ctxCrop.style.display = ctxTargetImage ? 'block' : 'none';
-            ctxDeleteImg.style.display = ctxTargetImage ? 'block' : 'none';
-            ctxDeleteText.style.display = ctxTargetText ? 'block' : 'none';
-            ctxMenu.style.left = e.clientX + 'px';
-            ctxMenu.style.top = e.clientY + 'px';
-            ctxMenu.style.display = 'block';
-        });
+    function attachEvents(canvas, pageId) {
+        let drawing = false, startPt = null, stroke = null, dragImg = null, dragOff = { x: 0, y: 0 };
 
         canvas.addEventListener('pointerdown', (e) => {
             if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -465,163 +448,56 @@
             const x = (e.clientX - rect.left) / rect.width;
             const y = (e.clientY - rect.top) / rect.height;
             const color = document.getElementById('color-picker').value;
-            const fontSize = parseInt(document.getElementById('font-size').value, 10) || 16;
+            const fontSize = parseInt(document.getElementById('font-size').value, 10) || 15;
+            const fontFamily = document.getElementById('font-family').value;
+
+            if (currentMode === 'image') {
+                const hitImg = [...annotations].reverse().find(a => a.pageId === pageId && a.type === 'image' && x >= a.x && x <= a.x + a.w && y >= a.y && y <= a.y + a.h);
+                if (hitImg) { dragImg = hitImg; dragOff = { x: x - hitImg.x, y: y - hitImg.y }; return; }
+                if (pendingImage) {
+                    const w = 0.22, h = w * pendingImage.aspect * (canvas.width / canvas.height);
+                    const imgAnn = { pageId, type: 'image', x, y, w, h, dataUrl: pendingImage.dataUrl, _img: pendingImage.img };
+                    annotations.push(imgAnn);
+                    pendingImage = null;
+                    redrawAll();
+                }
+                return;
+            }
 
             if (currentMode === 'text') {
-                const underWhiteout = annotations.some(
-                    a => a.page === pageIdx && a.type === 'whiteout' && x >= a.x && x <= a.x + a.w && y >= a.y && y <= a.y + a.h
-                );
-                const items = pdfTextItems[pageIdx] || [];
-                const hit = underWhiteout ? null : items.find(it => x >= it.x && x <= it.x + it.w && y >= it.y && y <= it.y + it.h);
-
                 const input = document.createElement('input');
                 input.type = 'text';
                 input.placeholder = 'Type here...';
-                const sym = document.getElementById('symbol-picker').value;
-                if (hit) {
-                    input.value = hit.str;
-                } else if (sym) {
-                    input.value = sym;
-                }
-                const useSize = hit ? hit.fontSize : fontSize;
-                if (hit) {
-                    isBold = !!hit.bold;
-                    boldBtn.classList.toggle('active', isBold);
-                }
-                const useBold = isBold;
-                const posX = hit ? hit.x * rect.width : (e.clientX - rect.left);
-                const posY = hit ? hit.y * rect.height : (e.clientY - rect.top - useSize);
-
                 input.style.position = 'absolute';
-                input.style.left = posX + 'px';
-                input.style.top = posY + 'px';
-                input.style.width = hit ? Math.max(120, Math.ceil(hit.w * canvas.width + 16)) + 'px' : '160px';
-                input.style.height = hit ? Math.ceil(hit.h * canvas.height) + 'px' : 'auto';
-                input.style.fontSize = (useSize * 1.35) + 'px';
-                input.style.lineHeight = '1';
-                input.style.fontWeight = useBold ? 'bold' : 'normal';
-                input.style.fontFamily = 'Helvetica, sans-serif';
+                input.style.left = (e.clientX - rect.left) + 'px';
+                input.style.top = (e.clientY - rect.top - fontSize) + 'px';
+                input.style.fontSize = (fontSize * zoomScale) + 'px';
+                input.style.fontWeight = isBold ? 'bold' : 'normal';
+                input.style.fontStyle = isItalic ? 'italic' : 'normal';
                 input.style.color = color;
-                input.style.background = '#ffffff';
+                input.style.background = 'rgba(255,255,255,0.95)';
                 input.style.border = '1px dashed #ffc800';
                 input.style.outline = 'none';
-                input.style.padding = '0 2px';
-                input.style.boxSizing = 'border-box';
-                input.style.maxWidth = Math.max(140, rect.width - posX - 10) + 'px';
+                input.style.padding = '2px 4px';
                 input.style.zIndex = '20';
-
-                const resizeInput = () => {
-                    input.style.width = Math.max(140, input.value.length * (useSize * 0.8) + 24) + 'px';
-                };
-                resizeInput();
-                input.addEventListener('input', resizeInput);
-
-                const commitText = () => {
+                const commit = () => {
                     const val = input.value.trim();
-                    if (hit) {
-                        if (val === hit.str.trim()) {
-                            input.remove();
-                            return;
-                        }
-                        let bgColor = '#ffffff';
-                        try {
-                            const pdfCanv = canvas.parentElement.querySelector('canvas:not(.overlay-canvas)');
-                            if (pdfCanv) {
-                                const px = Math.max(0, Math.round(hit.x * pdfCanv.width) - 2);
-                                const py = Math.max(0, Math.round(hit.y * pdfCanv.height) - 2);
-                                const d = pdfCanv.getContext('2d').getImageData(px, py, 1, 1).data;
-                                bgColor = '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');
-                            }
-                        } catch (_) {}
-                        annotations.push({
-                            page: pageIdx,
-                            type: 'whiteout',
-                            x: Math.max(0, hit.x - 0.005),
-                            y: Math.max(0, hit.y - 0.003),
-                            w: hit.w + 0.015,
-                            h: hit.h * 1.35,
-                            bgColor,
-                        });
-                        if (val) {
-                            annotations.push({
-                                page: pageIdx,
-                                type: 'text',
-                                x: hit.x,
-                                y: hit.y,
-                                text: val,
-                                color,
-                                fontSize: useSize,
-                                bold: useBold,
-                            });
-                        }
-                        redrawAll();
-                    } else if (val) {
-                        annotations.push({ page: pageIdx, type: 'text', x, y, text: val, color, fontSize: useSize, bold: useBold });
+                    if (val) {
+                        annotations.push({ pageId, type: 'text', x, y, text: val, color, fontSize, fontFamily, bold: isBold, italic: isItalic });
+                        redoStack = [];
                         redrawAll();
                     }
                     input.remove();
                 };
-
-                let textDone = false;
-                const finishText = () => {
-                    if (textDone) return;
-                    textDone = true;
-                    commitText();
-                };
-
-                input.addEventListener('keydown', (ev) => {
-                    if (ev.key === 'Enter') {
-                        ev.preventDefault();
-                        finishText();
-                    } else if (ev.key === 'Escape') {
-                        if (textDone) return;
-                        textDone = true;
-                        input.remove();
-                    }
-                });
-                input.addEventListener('blur', finishText);
-
+                input.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); commit(); } else if (ev.key === 'Escape') input.remove(); });
+                input.addEventListener('blur', commit);
                 canvas.parentElement.appendChild(input);
                 setTimeout(() => input.focus(), 0);
-            } else if (currentMode === 'image') {
-                const hitResize = [...annotations].reverse().find(
-                    a => a.page === pageIdx && a.type === 'image' &&
-                        Math.abs(x - (a.x + a.w)) <= 0.025 && Math.abs(y - (a.y + a.h)) <= 0.025
-                );
-                if (hitResize) {
-                    resizingImage = hitResize;
-                    return;
-                }
-                const hitImg = [...annotations].reverse().find(
-                    a => a.page === pageIdx && a.type === 'image' && x >= a.x && x <= a.x + a.w && y >= a.y && y <= a.y + a.h
-                );
-                if (hitImg) {
-                    draggingImage = hitImg;
-                    dragOffset = { x: x - hitImg.x, y: y - hitImg.y };
-                } else if (pendingImage) {
-                    const w = 0.22;
-                    const h = w * pendingImage.aspect * (canvas.width / canvas.height);
-                    const newImg = {
-                        page: pageIdx,
-                        type: 'image',
-                        x,
-                        y,
-                        w,
-                        h,
-                        dataUrl: pendingImage.dataUrl,
-                        _img: pendingImage.img,
-                    };
-                    annotations.push(newImg);
-                    pendingImage = null;
-                    draggingImage = newImg;
-                    dragOffset = { x: 0, y: 0 };
-                    redrawAll();
-                }
             } else if (currentMode === 'draw') {
                 drawing = true;
-                currentStroke = { page: pageIdx, type: 'draw', color, lineWidth: 2, points: [{ x, y }] };
-                annotations.push(currentStroke);
-            } else if (currentMode === 'whiteout') {
+                stroke = { pageId, type: 'draw', color, lineWidth: 2, points: [{ x, y }] };
+                annotations.push(stroke);
+            } else if (currentMode === 'whiteout' || currentMode === 'highlight' || currentMode === 'rect') {
                 drawing = true;
                 startPt = { x, y };
             }
@@ -631,80 +507,64 @@
             const rect = canvas.getBoundingClientRect();
             const x = (e.clientX - rect.left) / rect.width;
             const y = (e.clientY - rect.top) / rect.height;
-            if (resizingImage) {
-                resizingImage.w = Math.max(0.04, x - resizingImage.x);
-                resizingImage.h = Math.max(0.04, y - resizingImage.y);
-                redrawAll();
-                return;
-            }
-            if (draggingImage) {
-                draggingImage.x = x - dragOffset.x;
-                draggingImage.y = y - dragOffset.y;
-                redrawAll();
-                return;
-            }
-            if (!drawing) return;
-            if (currentMode === 'draw' && currentStroke) {
-                currentStroke.points.push({ x, y });
-                redrawAll();
-            }
+            if (dragImg) { dragImg.x = x - dragOff.x; dragImg.y = y - dragOff.y; redrawAll(); return; }
+            if (drawing && currentMode === 'draw' && stroke) { stroke.points.push({ x, y }); redrawAll(); }
         });
 
         canvas.addEventListener('pointerup', (e) => {
-            if (resizingImage) {
-                resizingImage = null;
-                return;
-            }
-            if (draggingImage) {
-                draggingImage = null;
-                return;
-            }
+            if (dragImg) { dragImg = null; return; }
             if (!drawing) return;
             drawing = false;
-            if (currentMode === 'whiteout' && startPt) {
+            if (startPt && (currentMode === 'whiteout' || currentMode === 'highlight' || currentMode === 'rect')) {
                 const rect = canvas.getBoundingClientRect();
                 const x2 = (e.clientX - rect.left) / rect.width;
                 const y2 = (e.clientY - rect.top) / rect.height;
                 annotations.push({
-                    page: pageIdx,
-                    type: 'whiteout',
+                    pageId,
+                    type: currentMode,
                     x: Math.min(startPt.x, x2),
                     y: Math.min(startPt.y, y2),
                     w: Math.abs(x2 - startPt.x),
                     h: Math.abs(y2 - startPt.y),
+                    color: document.getElementById('color-picker').value,
                 });
                 startPt = null;
                 redrawAll();
             }
-            currentStroke = null;
+            stroke = null;
         });
     }
 
     function redrawAll() {
-        pageOverlays.forEach((canvas, pageIdx) => {
+        const wm = document.getElementById('watermark-input').value.trim();
+        const hdr = document.getElementById('header-input').value.trim();
+        const ftr = document.getElementById('footer-input').value.trim();
+        const pg = document.getElementById('pagination-check').checked;
+
+        pagesState.forEach((st, idx) => {
+            const canvas = pageOverlays[st.id];
+            if (!canvas) return;
             const ctx = canvas.getContext('2d');
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            annotations.filter(a => a.page === pageIdx).forEach(ann => {
+
+            annotations.filter(a => a.pageId === st.id).forEach(ann => {
                 if (ann.type === 'text') {
                     ctx.fillStyle = ann.color;
-                    const weight = ann.bold ? 'bold ' : '';
-                    ctx.font = `${weight}${ann.fontSize * 1.35}px Helvetica, sans-serif`;
+                    ctx.font = `${ann.italic ? 'italic ' : ''}${ann.bold ? 'bold ' : ''}${ann.fontSize * zoomScale}px ${ann.fontFamily === 'Courier' ? 'monospace' : 'sans-serif'}`;
                     ctx.textBaseline = 'top';
                     ctx.fillText(ann.text, ann.x * canvas.width, ann.y * canvas.height);
                 } else if (ann.type === 'whiteout') {
-                    ctx.fillStyle = ann.bgColor || '#ffffff';
+                    ctx.fillStyle = '#ffffff';
                     ctx.fillRect(ann.x * canvas.width, ann.y * canvas.height, ann.w * canvas.width, ann.h * canvas.height);
+                } else if (ann.type === 'highlight') {
+                    ctx.fillStyle = 'rgba(255, 235, 59, 0.45)';
+                    ctx.fillRect(ann.x * canvas.width, ann.y * canvas.height, ann.w * canvas.width, ann.h * canvas.height);
+                } else if (ann.type === 'rect') {
+                    ctx.strokeStyle = ann.color || '#1f1f1f';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(ann.x * canvas.width, ann.y * canvas.height, ann.w * canvas.width, ann.h * canvas.height);
                 } else if (ann.type === 'image' && ann._img) {
-                    const ix = ann.x * canvas.width;
-                    const iy = ann.y * canvas.height;
-                    const iw = ann.w * canvas.width;
-                    const ih = ann.h * canvas.height;
-                    ctx.drawImage(ann._img, ix, iy, iw, ih);
-                    ctx.strokeStyle = '#ffc800';
-                    ctx.lineWidth = 1.5;
-                    ctx.strokeRect(ix, iy, iw, ih);
-                    ctx.fillStyle = '#ffc800';
-                    ctx.fillRect(ix + iw - 8, iy + ih - 8, 10, 10);
+                    ctx.drawImage(ann._img, ann.x * canvas.width, ann.y * canvas.height, ann.w * canvas.width, ann.h * canvas.height);
                 } else if (ann.type === 'draw' && ann.points.length >= 2) {
                     ctx.strokeStyle = ann.color;
                     ctx.lineWidth = ann.lineWidth;
@@ -715,27 +575,85 @@
                 }
             });
 
-            const showPagination = document.getElementById('pagination-check').checked;
-            const wmText = document.getElementById('watermark-input').value.trim();
-            if (wmText) {
+            if (wm) {
                 ctx.save();
-                ctx.font = 'bold 32px Helvetica, sans-serif';
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+                ctx.font = 'bold 34px sans-serif';
+                ctx.fillStyle = 'rgba(0,0,0,0.22)';
                 ctx.translate(canvas.width / 2, canvas.height / 2);
                 ctx.rotate(-35 * Math.PI / 180);
                 ctx.textAlign = 'center';
-                ctx.fillText(wmText, 0, 0);
+                ctx.fillText(wm, 0, 0);
                 ctx.restore();
             }
-            if (showPagination) {
-                ctx.save();
-                ctx.font = '13px Helvetica, sans-serif';
-                ctx.fillStyle = '#404040';
-                ctx.textAlign = 'center';
-                ctx.fillText(`Page ${pageIdx + 1} of ${pageOverlays.length}`, canvas.width / 2, canvas.height - 16);
-                ctx.restore();
-            }
+            if (hdr) { ctx.fillStyle = '#555'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(hdr, canvas.width / 2, 18); }
+            if (ftr) { ctx.fillStyle = '#555'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ftr, canvas.width / 2, canvas.height - 28); }
+            if (pg) { ctx.fillStyle = '#555'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`Page ${idx + 1} of ${pagesState.length}`, canvas.width / 2, canvas.height - 12); }
         });
     }
+
+    document.getElementById('download-btn').addEventListener('click', async () => {
+        if (!pdfBytes) return;
+        const { PDFDocument, rgb, StandardFonts, degrees } = PDFLib;
+        const srcDoc = await PDFDocument.load(pdfBytes);
+        const outDoc = await PDFDocument.create();
+        const fontHelv = await outDoc.embedFont(StandardFonts.Helvetica);
+        const fontHelvBold = await outDoc.embedFont(StandardFonts.HelveticaBold);
+
+        const wm = document.getElementById('watermark-input').value.trim();
+        const hdr = document.getElementById('header-input').value.trim();
+        const ftr = document.getElementById('footer-input').value.trim();
+        const pg = document.getElementById('pagination-check').checked;
+
+        for (let idx = 0; idx < pagesState.length; idx++) {
+            const st = pagesState[idx];
+            let page;
+            if (st.origIndex !== null) {
+                const [copied] = await outDoc.copyPages(srcDoc, [st.origIndex]);
+                page = outDoc.addPage(copied);
+                if (st.rotate) page.setRotation(degrees((page.getRotation().angle + st.rotate) % 360));
+            } else {
+                page = outDoc.addPage([612, 792]);
+            }
+            const { width: pw, height: ph } = page.getSize();
+
+            for (const ann of annotations.filter(a => a.pageId === st.id)) {
+                if (ann.type === 'text') {
+                    page.drawText(ann.text, {
+                        x: ann.x * pw,
+                        y: (1 - ann.y) * ph - ann.fontSize,
+                        size: ann.fontSize,
+                        font: ann.bold ? fontHelvBold : fontHelv,
+                        color: rgb(0.12, 0.12, 0.12),
+                    });
+                } else if (ann.type === 'whiteout') {
+                    page.drawRectangle({ x: ann.x * pw, y: (1 - ann.y - ann.h) * ph, width: ann.w * pw, height: ann.h * ph, color: rgb(1, 1, 1) });
+                } else if (ann.type === 'highlight') {
+                    page.drawRectangle({ x: ann.x * pw, y: (1 - ann.y - ann.h) * ph, width: ann.w * pw, height: ann.h * ph, color: rgb(1, 0.92, 0.23), opacity: 0.45 });
+                } else if (ann.type === 'rect') {
+                    page.drawRectangle({ x: ann.x * pw, y: (1 - ann.y - ann.h) * ph, width: ann.w * pw, height: ann.h * ph, borderWidth: 2, borderColor: rgb(0.12, 0.12, 0.12) });
+                } else if (ann.type === 'image' && ann.dataUrl) {
+                    const embedded = ann.dataUrl.includes('image/png') ? await outDoc.embedPng(ann.dataUrl) : await outDoc.embedJpg(ann.dataUrl);
+                    page.drawImage(embedded, { x: ann.x * pw, y: (1 - ann.y - ann.h) * ph, width: ann.w * pw, height: ann.h * ph });
+                }
+            }
+
+            if (wm) {
+                page.drawText(wm, { x: pw / 3, y: ph / 2, size: 34, font: fontHelvBold, color: rgb(0.5, 0.5, 0.5), opacity: 0.25, rotate: degrees(35) });
+            }
+            if (hdr) page.drawText(hdr, { x: pw / 2 - hdr.length * 3, y: ph - 20, size: 10, font: fontHelv, color: rgb(0.3, 0.3, 0.3) });
+            if (ftr) page.drawText(ftr, { x: pw / 2 - ftr.length * 3, y: 24, size: 10, font: fontHelv, color: rgb(0.3, 0.3, 0.3) });
+            if (pg) {
+                const ptxt = `Page ${idx + 1} of ${pagesState.length}`;
+                page.drawText(ptxt, { x: pw / 2 - ptxt.length * 3, y: 12, size: 10, font: fontHelv, color: rgb(0.3, 0.3, 0.3) });
+            }
+        }
+
+        const outBytes = await outDoc.save();
+        const blob = new Blob([outBytes], { type: 'application/pdf' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'edited_document.pdf';
+        a.click();
+    });
 </script>
 {% endblock %}
