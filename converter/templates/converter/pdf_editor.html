@@ -454,8 +454,11 @@
             const fontSize = parseInt(document.getElementById('font-size').value, 10) || 16;
 
             if (currentMode === 'text') {
+                const underWhiteout = annotations.some(
+                    a => a.page === pageIdx && a.type === 'whiteout' && x >= a.x && x <= a.x + a.w && y >= a.y && y <= a.y + a.h
+                );
                 const items = pdfTextItems[pageIdx] || [];
-                const hit = items.find(it => x >= it.x && x <= it.x + it.w && y >= it.y && y <= it.y + it.h);
+                const hit = underWhiteout ? null : items.find(it => x >= it.x && x <= it.x + it.w && y >= it.y && y <= it.y + it.h);
 
                 const input = document.createElement('input');
                 input.type = 'text';
