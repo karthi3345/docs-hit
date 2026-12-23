@@ -118,6 +118,10 @@ def tool_view(request, slug: str):
                     annotations = json.loads(raw_anns)
                     watermark_text = request.POST.get('watermark_text', '')
                     add_pagination = request.POST.get('add_pagination') == '1'
+                    raw_remove = request.POST.get('remove_pages', '').strip()
+                    remove_pages = json.loads(raw_remove) if raw_remove else []
+                    raw_rotate = request.POST.get('rotate_pages', '').strip()
+                    rotate_pages = {int(k): int(v) for k, v in json.loads(raw_rotate).items()} if raw_rotate else {}
                     services.apply_visual_pdf_edits(
                         first_path,
                         out_path,
@@ -125,6 +129,8 @@ def tool_view(request, slug: str):
                         annotations,
                         watermark_text=watermark_text,
                         add_pagination=add_pagination,
+                        remove_pages=remove_pages,
+                        rotate_pages=rotate_pages,
                     )
                 else:
                     rotate = int(request.POST.get('rotate', 0))

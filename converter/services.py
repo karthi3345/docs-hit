@@ -85,23 +85,29 @@ def apply_visual_pdf_edits(
     annotations: list[dict],
     watermark_text: str = '',
     add_pagination: bool = False,
+    remove_pages: list[int] | None = None,
+    rotate_pages: dict[int, int] | None = None,
 ) -> str:
-    """Overlay visual annotations (text, whiteout, draw), optional watermark, and pagination onto PDF pages."""
+    """Overlay visual annotations (text, whiteout, draw), optional watermark, pagination, page removal, and rotation."""
     reader = PdfReader(input_path)
     writer = PdfWriter()
-    total_pages = len(reader.pages)
+    remove_set = set(remove_pages or [])
+    rotate_map = rotate_pages or {}
+    kept_indices = [i for i in range(len(reader.pages)) if (i + 1) not in remove_set]
+    total_pages = len(kept_indices)
 
     by_page: dict[int, list[dict]] = {}
     for ann in annotations:
         p = int(ann.get('page', 0))
         by_page.setdefault(p, []).append(ann)
 
-    for idx, page in enumerate(reader.pages):
-        page_anns = by_page.get(idx, [])
+    for out_idx, orig_idx in enumerate(kept_indices):
+        page = reader.pages[orig_idx]
+        page_anns = by_page.get(orig_idx, [])
         if page_anns or watermark_text.strip() or add_pagination:
             pw = float(page.mediabox.width)
             ph = float(page.mediabox.height)
-            overlay_path = os.path.join(work_dir, f'overlay_{idx}.pdf')
+            overlay_path = os.path.join(work_dir, f'overlay_{orig_idx}.pdf')
             c = canvas.Canvas(overlay_path, pagesize=(pw, ph))
 
             if watermark_text.strip():
@@ -117,7 +123,7 @@ def apply_visual_pdf_edits(
                 c.saveState()
                 c.setFont('Helvetica', 10)
                 c.setFillColorRGB(0.25, 0.25, 0.25)
-                c.drawCentredString(pw / 2, 24, f'Page {idx + 1} of {total_pages}')
+                c.drawCentredString(pw / 2, 24, f'Page {out_idx + 1} of {total_pages}')
                 c.restoreState()
 
             for ann in page_anns:
@@ -176,6 +182,10 @@ def apply_visual_pdf_edits(
             writer.pages[-1].merge_page(overlay_page)
         else:
             writer.add_page(page)
+
+        deg = rotate_map.get(orig_idx + 1, 0)
+        if deg in (90, 180, 270):
+            writer.pages[-1].rotate(deg)
 
     with open(output_path, 'wb') as f:
         writer.write(f)
