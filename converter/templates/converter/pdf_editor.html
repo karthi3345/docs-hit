@@ -502,6 +502,10 @@
                 const commitText = () => {
                     const val = input.value.trim();
                     if (hit) {
+                        if (val === hit.str.trim()) {
+                            input.remove();
+                            return;
+                        }
                         let bgColor = '#ffffff';
                         try {
                             const pdfCanv = canvas.parentElement.querySelector('canvas:not(.overlay-canvas)');
