@@ -71,6 +71,12 @@
                 <option value="gold">Royal Gold</option>
                 <option value="yellow">Docs Hit Yellow (#ffc800)</option>
             </select>
+            <div id="frame-preview-wrap" style="display: none; margin-top: 14px; text-align: center;">
+                <div style="font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; font-weight: 600;">Live Frame Preview</div>
+                <div id="frame-preview-box" style="display: inline-block; padding: 16px; background: #1e1e24; border: 4px solid #fff; box-shadow: 0 6px 18px rgba(0,0,0,0.18);">
+                    <img id="frame-preview-img" src="" alt="Preview" style="max-width: 240px; max-height: 240px; display: block;">
+                </div>
+            </div>
         </div>
         {% endif %}
 
@@ -97,8 +103,47 @@
         if (input.files.length > 0) {
             const names = Array.from(input.files).map(f => f.name).join(', ');
             fileList.textContent = `Selected: ${names}`;
+            updateFramePreview(input.files[0]);
         }
     });
+
+    const frameSelect = document.getElementById('frame_style');
+    const previewWrap = document.getElementById('frame-preview-wrap');
+    const previewBox = document.getElementById('frame-preview-box');
+    const previewImg = document.getElementById('frame-preview-img');
+
+    function applyFramePreviewStyle() {
+        if (!frameSelect || !previewBox) return;
+        const style = frameSelect.value;
+        previewBox.style.border = '4px solid #fff';
+        previewBox.style.padding = '16px';
+        if (style === 'polaroid') {
+            previewBox.style.background = '#fafaf8';
+            previewBox.style.padding = '14px 14px 42px 14px';
+            previewBox.style.border = '2px solid #d2d2d7';
+        } else if (style === 'gold') {
+            previewBox.style.background = '#d4af37';
+        } else if (style === 'yellow') {
+            previewBox.style.background = '#ffc800';
+        } else {
+            previewBox.style.background = '#1e1e24';
+        }
+    }
+
+    function updateFramePreview(file) {
+        if (!previewWrap || !file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            previewImg.src = e.target.result;
+            previewWrap.style.display = 'block';
+            applyFramePreviewStyle();
+        };
+        reader.readAsDataURL(file);
+    }
+
+    if (frameSelect) {
+        frameSelect.addEventListener('change', applyFramePreviewStyle);
+    }
 
     dropZone.addEventListener('dragover', (e) => {
         e.preventDefault();
