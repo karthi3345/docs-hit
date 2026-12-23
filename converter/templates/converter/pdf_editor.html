@@ -485,6 +485,12 @@
                 input.style.boxSizing = 'border-box';
                 input.style.zIndex = '20';
 
+                const resizeInput = () => {
+                    input.style.width = Math.max(140, input.value.length * (useSize * 0.8) + 24) + 'px';
+                };
+                resizeInput();
+                input.addEventListener('input', resizeInput);
+
                 const commitText = () => {
                     const val = input.value.trim();
                     if (hit) {
