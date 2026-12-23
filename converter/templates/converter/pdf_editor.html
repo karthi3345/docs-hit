@@ -467,7 +467,11 @@
                     input.value = sym;
                 }
                 const useSize = hit ? hit.fontSize : fontSize;
-                const useBold = hit ? !!hit.bold : isBold;
+                if (hit) {
+                    isBold = !!hit.bold;
+                    boldBtn.classList.toggle('active', isBold);
+                }
+                const useBold = isBold;
                 const posX = hit ? hit.x * rect.width : (e.clientX - rect.left);
                 const posY = hit ? hit.y * rect.height : (e.clientY - rect.top - useSize);
 
