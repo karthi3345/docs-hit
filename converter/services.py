@@ -1,4 +1,5 @@
 import base64
+import io
 import os
 import textwrap
 import zipfile
@@ -30,14 +31,29 @@ def extract_text_from_file(file_path: str) -> str:
     raise ValueError(f'Unsupported document format: {ext}')
 
 
-def compress_pdf(input_path: str, output_path: str) -> str:
-    """Compress a PDF by compressing content streams and removing redundant objects."""
+def compress_pdf(input_path: str, output_path: str, target_bytes: int | None = None) -> str:
+    """Compress a PDF by compressing content streams, deduplicating objects, and optimizing embedded images."""
     reader = PdfReader(input_path)
     writer = PdfWriter()
     for page in reader.pages:
         writer.add_page(page)
+
+    quality = 50 if target_bytes else 65
     for page in writer.pages:
         page.compress_content_streams()
+        for img_obj in page.images:
+            try:
+                pil_img = img_obj.image
+                if pil_img.mode in ('RGBA', 'P'):
+                    pil_img = pil_img.convert('RGB')
+                buf = io.BytesIO()
+                pil_img.save(buf, format='JPEG', optimize=True, quality=quality)
+                buf.seek(0)
+                img_obj.replace(Image.open(buf))
+            except Exception:
+                pass
+
+    writer.compress_identical_objects(remove_identicals=True, remove_orphans=True)
     with open(output_path, 'wb') as f:
         writer.write(f)
     return output_path

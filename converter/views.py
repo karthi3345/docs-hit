@@ -122,7 +122,7 @@ def tool_view(request, slug: str):
             elif slug == 'compress-pdf':
                 out_name = f'{stem}_compressed.pdf'
                 out_path = os.path.join(tmpdir, out_name)
-                services.compress_pdf(first_path, out_path)
+                services.compress_pdf(first_path, out_path, target_bytes=target_bytes)
             elif slug == 'merge-pdf':
                 out_name = 'merged.pdf'
                 out_path = os.path.join(tmpdir, out_name)
