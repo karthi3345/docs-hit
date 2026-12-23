@@ -101,6 +101,13 @@
     if (input && fileList && dropZone) {
     input.addEventListener('change', () => {
         if (input.files.length > 0) {
+            const totalSize = Array.from(input.files).reduce((sum, f) => sum + f.size, 0);
+            if (totalSize > 4.5 * 1024 * 1024) {
+                alert('Maximum upload size is 4.5 MB. Please choose a smaller file.');
+                input.value = '';
+                fileList.textContent = 'File too large (max 4.5 MB).';
+                return;
+            }
             const names = Array.from(input.files).map(f => f.name).join(', ');
             fileList.textContent = `Selected: ${names}`;
             updateFramePreview(input.files[0]);
