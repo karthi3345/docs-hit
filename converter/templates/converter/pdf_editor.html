@@ -473,6 +473,7 @@
                 const hit = (currentMode === 'edit-text' && !underWhiteout)
                     ? items.find(it => x >= it.x && x <= it.x + it.w && y >= it.y && y <= it.y + it.h)
                     : null;
+                if (currentMode === 'edit-text' && !hit) return;
 
                 const input = document.createElement('input');
                 input.type = 'text';
@@ -543,6 +544,13 @@
             const x = (e.clientX - rect.left) / rect.width;
             const y = (e.clientY - rect.top) / rect.height;
             if (dragImg) { dragImg.x = x - dragOff.x; dragImg.y = y - dragOff.y; redrawAll(); return; }
+            if (currentMode === 'edit-text') {
+                const items = pdfTextItems[pageId] || [];
+                const overText = items.some(it => x >= it.x && x <= it.x + it.w && y >= it.y && y <= it.y + it.h);
+                canvas.style.cursor = overText ? 'text' : 'default';
+            } else {
+                canvas.style.cursor = 'crosshair';
+            }
             if (drawing && currentMode === 'draw' && stroke) { stroke.points.push({ x, y }); redrawAll(); }
         });
 
