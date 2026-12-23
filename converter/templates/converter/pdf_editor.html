@@ -320,6 +320,9 @@
         redrawAll();
     });
 
+    document.getElementById('pagination-check').addEventListener('change', redrawAll);
+    document.getElementById('watermark-input').addEventListener('input', redrawAll);
+
     document.getElementById('apply-btn').addEventListener('click', () => {
         if (!selectedFile) return;
         const dt = new DataTransfer();
@@ -675,6 +678,27 @@
                     ctx.stroke();
                 }
             });
+
+            const showPagination = document.getElementById('pagination-check').checked;
+            const wmText = document.getElementById('watermark-input').value.trim();
+            if (wmText) {
+                ctx.save();
+                ctx.font = 'bold 32px Helvetica, sans-serif';
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+                ctx.translate(canvas.width / 2, canvas.height / 2);
+                ctx.rotate(-35 * Math.PI / 180);
+                ctx.textAlign = 'center';
+                ctx.fillText(wmText, 0, 0);
+                ctx.restore();
+            }
+            if (showPagination) {
+                ctx.save();
+                ctx.font = '13px Helvetica, sans-serif';
+                ctx.fillStyle = '#404040';
+                ctx.textAlign = 'center';
+                ctx.fillText(`Page ${pageIdx + 1} of ${pageOverlays.length}`, canvas.width / 2, canvas.height - 16);
+                ctx.restore();
+            }
         });
     }
 </script>
