@@ -80,12 +80,35 @@
         position: relative;
         box-shadow: 0 6px 20px rgba(0,0,0,0.12);
         background: #fff;
+        max-width: 100%;
+        overflow: hidden;
+    }
+    .page-wrapper canvas {
+        max-width: 100%;
+        height: auto !important;
+        display: block;
     }
     .page-wrapper canvas.overlay-canvas {
         position: absolute;
         top: 0;
         left: 0;
         cursor: crosshair;
+        touch-action: none;
+    }
+    @media (max-width: 768px) {
+        .toolbar {
+            top: 0;
+            padding: 10px;
+            gap: 6px;
+        }
+        .tb-btn, .tb-input {
+            font-size: 0.8rem;
+            padding: 6px 10px;
+        }
+        .pages-container {
+            padding: 10px;
+            gap: 14px;
+        }
     }
     .ctx-menu {
         position: fixed;
