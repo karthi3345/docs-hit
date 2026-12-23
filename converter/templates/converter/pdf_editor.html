@@ -442,11 +442,11 @@
             ctxMenu.style.display = 'block';
         });
 
-        canvas.addEventListener('mousedown', (e) => {
-            if (e.button !== 0) return;
+        canvas.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0 && e.pointerType === 'mouse') return;
             const rect = canvas.getBoundingClientRect();
-            const x = (e.clientX - rect.left) / canvas.width;
-            const y = (e.clientY - rect.top) / canvas.height;
+            const x = (e.clientX - rect.left) / rect.width;
+            const y = (e.clientY - rect.top) / rect.height;
             const color = document.getElementById('color-picker').value;
             const fontSize = parseInt(document.getElementById('font-size').value, 10) || 16;
 
@@ -465,8 +465,8 @@
                 }
                 const useSize = hit ? hit.fontSize : fontSize;
                 const useBold = hit ? !!hit.bold : isBold;
-                const posX = hit ? hit.x * canvas.width : (e.clientX - rect.left);
-                const posY = hit ? hit.y * canvas.height : (e.clientY - rect.top - useSize);
+                const posX = hit ? hit.x * rect.width : (e.clientX - rect.left);
+                const posY = hit ? hit.y * rect.height : (e.clientY - rect.top - useSize);
 
                 input.style.position = 'absolute';
                 input.style.left = posX + 'px';
@@ -581,10 +581,10 @@
             }
         });
 
-        canvas.addEventListener('mousemove', (e) => {
+        canvas.addEventListener('pointermove', (e) => {
             const rect = canvas.getBoundingClientRect();
-            const x = (e.clientX - rect.left) / canvas.width;
-            const y = (e.clientY - rect.top) / canvas.height;
+            const x = (e.clientX - rect.left) / rect.width;
+            const y = (e.clientY - rect.top) / rect.height;
             if (resizingImage) {
                 resizingImage.w = Math.max(0.04, x - resizingImage.x);
                 resizingImage.h = Math.max(0.04, y - resizingImage.y);
@@ -604,7 +604,7 @@
             }
         });
 
-        canvas.addEventListener('mouseup', (e) => {
+        canvas.addEventListener('pointerup', (e) => {
             if (resizingImage) {
                 resizingImage = null;
                 return;
@@ -617,8 +617,8 @@
             drawing = false;
             if (currentMode === 'whiteout' && startPt) {
                 const rect = canvas.getBoundingClientRect();
-                const x2 = (e.clientX - rect.left) / canvas.width;
-                const y2 = (e.clientY - rect.top) / canvas.height;
+                const x2 = (e.clientX - rect.left) / rect.width;
+                const y2 = (e.clientY - rect.top) / rect.height;
                 annotations.push({
                     page: pageIdx,
                     type: 'whiteout',
