@@ -483,6 +483,7 @@
                 input.style.outline = 'none';
                 input.style.padding = '0 2px';
                 input.style.boxSizing = 'border-box';
+                input.style.maxWidth = Math.max(140, rect.width - posX - 10) + 'px';
                 input.style.zIndex = '20';
 
                 const resizeInput = () => {
