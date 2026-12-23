@@ -162,7 +162,8 @@
             Open PDF
             <input type="file" id="pdf-input-top" accept=".pdf" style="display: none;">
         </label>
-        <button type="button" class="pe-btn active" data-mode="text">Text</button>
+        <button type="button" class="pe-btn active" data-mode="edit-text">Edit Text</button>
+        <button type="button" class="pe-btn" data-mode="text">Add Text</button>
         <button type="button" class="pe-btn" data-mode="highlight">Highlight</button>
         <button type="button" class="pe-btn" data-mode="draw">Draw / Sign</button>
         <button type="button" class="pe-btn" data-mode="rect">Shape</button>
@@ -245,7 +246,7 @@
     let pagesState = []; // { origIndex: number|null, rotate: 0|90|180|270, id: string }
     let annotations = [];
     let redoStack = [];
-    let currentMode = 'text';
+    let currentMode = 'edit-text';
     let isBold = false;
     let isItalic = false;
     let zoomScale = 1.25;
@@ -464,12 +465,14 @@
                 return;
             }
 
-            if (currentMode === 'text') {
+            if (currentMode === 'edit-text' || currentMode === 'text') {
                 const underWhiteout = annotations.some(
                     a => a.pageId === pageId && a.type === 'whiteout' && x >= a.x && x <= a.x + a.w && y >= a.y && y <= a.y + a.h
                 );
                 const items = pdfTextItems[pageId] || [];
-                const hit = underWhiteout ? null : items.find(it => x >= it.x && x <= it.x + it.w && y >= it.y && y <= it.y + it.h);
+                const hit = (currentMode === 'edit-text' && !underWhiteout)
+                    ? items.find(it => x >= it.x && x <= it.x + it.w && y >= it.y && y <= it.y + it.h)
+                    : null;
 
                 const input = document.createElement('input');
                 input.type = 'text';
