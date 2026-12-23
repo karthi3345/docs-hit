@@ -1,0 +1,44 @@
+{% extends "converter/base.html" %}
+{% block content %}
+<section class="hero"><div class="wrap">
+    <div class="say">
+        <h1>Convert, compress and edit your files</h1>
+        <p>Work with PDF, Word, PPT, HTML, images, MP3 and MP4. Shrink images and videos to the size you need. Free to use.</p>
+        <a class="btn" href="#tools">Choose a tool</a>
+    </div>
+    <svg class="art" viewBox="0 0 560 420" aria-hidden="true">
+        <g fill="none" stroke="#ffc800" stroke-width="34" stroke-linecap="round"><path d="M352 92 372 24M430 140l54-52M470 222l76-20"/></g>
+        <path fill="#fff" d="M120 118h150a151 151 0 0 1 151 151v151H92V146a28 28 0 0 1 28-28Z"/>
+        <g font-family="Gabarito,sans-serif" font-weight="800" font-size="34" text-anchor="middle" fill="#07272a">
+            <g transform="rotate(-8 90 210)"><path fill="#ff7a45" d="M22 172h108a40 40 0 0 1 0 80H22a12 12 0 0 1-12-12v-56a12 12 0 0 1 12-12Z"/><text x="82" y="224">DOCX</text></g>
+            <g transform="rotate(5 230 270)"><path fill="#ffc800" d="M162 228h120a42 42 0 0 1 0 84H162a12 12 0 0 1-12-12v-60a12 12 0 0 1 12-12Z"/><text x="234" y="282">PDF</text></g>
+            <g transform="rotate(-6 360 360)"><path fill="#bfe6e3" d="M292 330h120a42 42 0 0 1 0 84H292a12 12 0 0 1-12-12v-60a12 12 0 0 1 12-12Z"/><text x="364" y="384">MP3</text></g>
+        </g>
+    </svg>
+</div></section>
+<section class="tools wrap" id="tools">
+    <h2>What do you want to do?</h2>
+    <div class="filters">
+        {% for cat in categories %}<button type="button" class="filter-btn{% if forloop.first %} active{% endif %}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}" data-category="{{ cat }}">{{ cat }}</button>
+        {% endfor %}
+    </div>
+    <div class="grid" id="tool-grid">
+        {% for tool in tools %}
+        <a href="{% url 'tool' tool.slug %}" class="card" data-category="{{ tool.category }}">
+            <span class="tag" data-category="{{ tool.category }}" aria-hidden="true">{{ tool.output }}</span>
+            <span><h3>{{ tool.name }}</h3><p>{{ tool.description }}</p></span>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+<script>
+{
+    const buttons = document.querySelectorAll('.filter-btn');
+    buttons.forEach(btn => btn.addEventListener('click', () => {
+        buttons.forEach(b => { b.classList.toggle('active', b === btn); b.setAttribute('aria-pressed', b === btn); });
+        const cat = btn.dataset.category;
+        document.querySelectorAll('.card').forEach(card => { card.hidden = cat !== 'All' && card.dataset.category !== cat; });
+    }));
+}
+</script>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "converter/base.html" %}{% load static %}
+{% block title %}{{ tool.name }} | Docs Hit{% endblock %}
+{% block content %}
+<section class="stage"><div class="wrap">
+    <a href="{% url 'home' %}#tools" class="back-link">Back to all tools</a>
+    <h1>{{ tool.name }}</h1>
+    <p class="desc">{{ tool.description }}</p>
+    <div class="panel">
+    {% if error %}<div class="error-box" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% if tool.slug == 'link-to-video' %}
+        <div class="options" style="margin-top:0">
+            <label class="l" for="video_url">Video link (YouTube or any supported URL)</label>
+            <input class="in" type="url" id="video_url" name="video_url" placeholder="https://www.youtube.com/watch?v=..." required>
+            <div class="field" style="margin-top:14px">
+                <label class="l" for="output_format">Output format</label>
+                <select class="in" id="output_format" name="output_format">
+                    <option value="mp4">MP4 Video</option>
+                    <option value="mp3">MP3 Audio</option>
+                </select>
+            </div>
+        </div>
+        {% else %}
+        <label class="drop-zone" id="drop-zone">
+            <input type="file" name="files" id="file-input" accept="{{ tool.accept }}" {% if tool.multiple %}multiple{% endif %} required>
+            <img src="{% static 'converter/mark.svg' %}" alt="">
+            <span class="btn">Select {% if tool.multiple %}files{% else %}file{% endif %}</span>
+            <span class="file-list" id="file-list">or drop {% if tool.multiple %}files{% else %}a file{% endif %} here ({{ tool.accept }})</span>
+        </label>
+        {% endif %}
+        {% if tool.slug == 'doc-to-mp3' or tool.slug == 'doc-to-mp4' %}
+        <p class="hint">Converts up to the first 2,000 characters of your document.</p>
+        {% endif %}
+        {% if tool.slug == 'edit-pdf' %}
+        <div class="options">
+            <label class="l" for="rotate">Rotate pages</label>
+            <select class="in" id="rotate" name="rotate">
+                <option value="0">No rotation (0°)</option>
+                <option value="90">90° clockwise</option>
+                <option value="180">180°</option>
+                <option value="270">270° clockwise</option>
+            </select>
+            <div class="field"><label class="l" for="page_range">Pages to keep (optional)</label>
+            <input class="in" type="text" id="page_range" name="page_range" placeholder="For example 1-3,5"></div>
+            <div class="field"><label class="l" for="watermark_text">Watermark text (optional)</label>
+            <input class="in" type="text" id="watermark_text" name="watermark_text" placeholder="For example CONFIDENTIAL"></div>
+        </div>
+        {% endif %}
+        {% if tool.slug == 'compress-image' or tool.slug == 'compress-pdf' or tool.slug == 'compress-video' %}
+        <div class="options">
+            <label class="l" for="target_size">Target file size (optional)</label>
+            <div class="row">
+                <input class="in" type="number" id="target_size" name="target_size" min="1" placeholder="For example 500">
+                <select class="in" name="size_unit" aria-label="Size unit"><option value="KB">KB</option><option value="MB">MB</option></select>
+            </div>
+        </div>
+        {% endif %}
+        {% if tool.slug == 'compress-image' %}
+        <div class="options">
+            <label class="l" for="quality">Quality, lower makes a smaller file: <span id="q-val">60</span>%</label>
+            <input type="range" id="quality" name="quality" min="15" max="95" value="60" oninput="document.getElementById('q-val').textContent=this.value">
+        </div>
+        {% endif %}
+        {% if tool.slug == 'convert-image' %}
+        <div class="options">
+            <label class="l" for="target_format">Convert to</label>
+            <select class="in" id="target_format" name="target_format">
+                <option value="png">PNG</option><option value="jpg">JPG</option><option value="webp">WEBP</option><option value="bmp">BMP</option>
+            </select>
+        </div>
+        {% endif %}
+        <button type="submit" class="btn wide">{% if tool.category == 'PDF' or 'compress' in tool.slug %}Start{% else %}Convert{% endif %} and download</button>
+    </form>
+    </div>
+</div></section>
+<script>
+{
+    const input = document.getElementById('file-input');
+    const fileList = document.getElementById('file-list');
+    const dropZone = document.getElementById('drop-zone');
+
+    if (input && fileList && dropZone) {
+    input.addEventListener('change', () => {
+        if (input.files.length > 0) {
+            const names = Array.from(input.files).map(f => f.name).join(', ');
+            fileList.textContent = `Selected: ${names}`;
+        }
+    });
+
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        if (e.dataTransfer.files.length > 0) {
+            input.files = e.dataTransfer.files;
+            const names = Array.from(input.files).map(f => f.name).join(', ');
+            fileList.textContent = `Selected: ${names}`;
+        }
+    });
+    }
+}
+</script>
+{% endblock %}

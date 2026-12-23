@@ -1,0 +1,30 @@
+{% extends "converter/base.html" %}{% load static %}
+{% block title %}Contact us | Docs Hit{% endblock %}
+{% block content %}
+<section class="stage"><div class="wrap">
+    <a href="{% url 'home' %}#tools" class="back-link">Back to all tools</a>
+    <h1>Contact us</h1>
+    <p class="desc">Need help with a file, found a problem or want to work with us? Send a message.</p>
+    <div class="panel">
+    {% if sent %}
+        <div class="done"><img src="{% static 'converter/mark.svg' %}" alt=""><h2>Message sent</h2>
+        <p>Thank you. We will reply to the email address you gave.</p>
+        <a class="btn" href="{% url 'home' %}">Back to the tools</a></div>
+    {% else %}
+        <form method="post" id="contact-form">
+            {% csrf_token %}
+            <div class="two">
+                {% for f in form.visible_fields %}{% if f.name == 'name' or f.name == 'email' %}
+                <div class="field"><label class="l" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>
+                {% endif %}{% endfor %}
+            </div>
+            <div class="field"><label class="l" for="{{ form.topic.id_for_label }}">{{ form.topic.label }}</label>{{ form.topic }}{{ form.topic.errors }}</div>
+            <div class="field"><label class="l" for="{{ form.message.id_for_label }}">{{ form.message.label }}</label>{{ form.message }}{{ form.message.errors }}</div>
+            <div class="sr" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
+            <button type="submit" class="btn wide">Send message</button>
+        </form>
+        {% if contact_email %}<p class="hint">Or email us at <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.</p>{% endif %}
+    {% endif %}
+    </div>
+</div></section>
+{% endblock %}

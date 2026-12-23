@@ -1,0 +1,30 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Docs Hit | Free PDF, document, image and video converter{% endblock %}</title>
+    <link rel="icon" href="{% static 'converter/favicon.svg' %}" type="image/svg+xml">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Gabarito:wght@700;800&display=swap">
+    <link rel="stylesheet" href="{% static 'converter/site.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <header class="top"><div class="wrap">
+        <a href="{% url 'home' %}" aria-label="Docs Hit home"><img src="{% static 'converter/logo-light.svg' %}" alt="Docs Hit"></a>
+        <nav aria-label="Main">
+            <a href="{% url 'home' %}#tools">All tools</a>
+            <a class="opt" href="{% url 'tool' 'edit-pdf' %}">Edit PDF</a>
+            <a href="{% url 'contact' %}"{% if request.resolver_match.url_name == 'contact' %} aria-current="page"{% endif %}>Contact us</a>
+        </nav>
+    </div></header>
+    <main>{% block content %}{% endblock %}</main>
+    <footer class="foot"><div class="wrap">
+        <img src="{% static 'converter/logo-light.svg' %}" alt="Docs Hit">
+        <nav aria-label="Footer">
+            <a href="{% url 'home' %}#tools">All tools</a>
+            <a href="{% url 'contact' %}">Contact us</a>
+        </nav>
+    </div></footer>
+</body>
+</html>
