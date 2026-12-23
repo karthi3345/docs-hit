@@ -498,13 +498,24 @@
                 const commitText = () => {
                     const val = input.value.trim();
                     if (hit) {
+                        let bgColor = '#ffffff';
+                        try {
+                            const pdfCanv = canvas.parentElement.querySelector('canvas:not(.overlay-canvas)');
+                            if (pdfCanv) {
+                                const px = Math.max(0, Math.round(hit.x * pdfCanv.width) - 2);
+                                const py = Math.max(0, Math.round(hit.y * pdfCanv.height) - 2);
+                                const d = pdfCanv.getContext('2d').getImageData(px, py, 1, 1).data;
+                                bgColor = '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+                            }
+                        } catch (_) {}
                         annotations.push({
                             page: pageIdx,
                             type: 'whiteout',
-                            x: hit.x,
-                            y: hit.y,
-                            w: hit.w + 0.008,
+                            x: Math.max(0, hit.x - 0.005),
+                            y: Math.max(0, hit.y - 0.003),
+                            w: hit.w + 0.015,
                             h: hit.h * 1.15,
+                            bgColor,
                         });
                         if (val) {
                             annotations.push({
@@ -656,7 +667,7 @@
                     ctx.textBaseline = 'top';
                     ctx.fillText(ann.text, ann.x * canvas.width, ann.y * canvas.height);
                 } else if (ann.type === 'whiteout') {
-                    ctx.fillStyle = '#ffffff';
+                    ctx.fillStyle = ann.bgColor || '#ffffff';
                     ctx.fillRect(ann.x * canvas.width, ann.y * canvas.height, ann.w * canvas.width, ann.h * canvas.height);
                 } else if (ann.type === 'image' && ann._img) {
                     const ix = ann.x * canvas.width;
