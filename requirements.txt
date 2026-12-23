@@ -1,0 +1,9 @@
+django
+pypdf
+pillow
+reportlab
+python-docx
+gtts
+python-pptx
+xhtml2pdf
+moviepy
