@@ -62,6 +62,18 @@
             <input type="range" id="quality" name="quality" min="15" max="95" value="60" oninput="document.getElementById('q-val').textContent=this.value">
         </div>
         {% endif %}
+        {% if tool.slug == 'photo-frames' %}
+        <div class="options">
+            <label for="frame_style">Choose Frame Style</label>
+            <select id="frame_style" name="frame_style">
+                <option value="classic">Classic Black</option>
+                <option value="polaroid">Polaroid White</option>
+                <option value="gold">Royal Gold</option>
+                <option value="yellow">Docs Hit Yellow (#ffc800)</option>
+            </select>
+        </div>
+        {% endif %}
+
         {% if tool.slug == 'convert-image' %}
         <div class="options">
             <label class="l" for="target_format">Convert to</label>

@@ -154,6 +154,16 @@ TOOLS = [
         'color': '#43a047',
     },
     {
+        'slug': 'photo-frames',
+        'name': 'Photo Frames',
+        'category': 'Image',
+        'description': 'Add a stylish Polaroid, Classic Black, Gold, or Yellow frame to your photo and download.',
+        'accept': '.jpg,.jpeg,.png,.webp',
+        'multiple': False,
+        'badge': 'New',
+        'color': '#d81b60',
+    },
+    {
         'slug': 'convert-image',
         'output': 'IMG',
         'name': 'Convert Image',

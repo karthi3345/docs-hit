@@ -7,7 +7,7 @@ from pathlib import Path
 
 from docx import Document
 from gtts import gTTS
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 from pptx import Presentation
 from pypdf import PdfReader, PdfWriter
 from reportlab.lib.pagesizes import letter
@@ -456,6 +456,28 @@ def compress_image(input_path: str, output_path: str, quality: int = 60, target_
             if os.path.getsize(output_path) <= target_bytes:
                 return output_path
 
+    return output_path
+
+
+def apply_photo_frame(input_path: str, output_path: str, frame_style: str = 'classic') -> str:
+    """Add a decorative photo frame around an image."""
+    img = Image.open(input_path).convert('RGB')
+    border_px = max(24, int(min(img.width, img.height) * 0.06))
+
+    if frame_style == 'polaroid':
+        framed = ImageOps.expand(img, border=(border_px, border_px, border_px, border_px * 3), fill=(250, 250, 248))
+        framed = ImageOps.expand(framed, border=2, fill=(210, 210, 215))
+    elif frame_style == 'gold':
+        framed = ImageOps.expand(img, border=6, fill=(255, 255, 255))
+        framed = ImageOps.expand(framed, border=border_px, fill=(212, 175, 55))
+    elif frame_style == 'yellow':
+        framed = ImageOps.expand(img, border=6, fill=(255, 255, 255))
+        framed = ImageOps.expand(framed, border=border_px, fill=(255, 200, 0))
+    else:  # classic black
+        framed = ImageOps.expand(img, border=6, fill=(255, 255, 255))
+        framed = ImageOps.expand(framed, border=border_px, fill=(30, 30, 36))
+
+    framed.save(output_path, format='PNG')
     return output_path
 
 

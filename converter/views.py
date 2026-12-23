@@ -7,7 +7,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.mail import EmailMessage
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import redirect, render
 
 from . import services
@@ -15,6 +15,25 @@ from .forms import ContactForm
 from .tools_config import TOOLS, TOOLS_BY_SLUG
 
 logger = logging.getLogger(__name__)
+
+
+def robots_txt(request):
+    """Serve robots.txt for search engine indexing."""
+    content = (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Sitemap: https://www.docs-hit.com/sitemap.xml\n"
+    )
+    return HttpResponse(content, content_type='text/plain')
+
+
+def sitemap_xml(request):
+    """Serve sitemap.xml listing all tool and info pages."""
+    base = 'https://www.docs-hit.com'
+    urls = [f'{base}/', f'{base}/contact/'] + [f'{base}/tool/{t["slug"]}/' for t in TOOLS]
+    items = ''.join(f'<url><loc>{u}</loc><changefreq>weekly</changefreq></url>' for u in urls)
+    xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{items}</urlset>'
+    return HttpResponse(xml, content_type='application/xml')
 
 
 def home(request):
@@ -173,6 +192,11 @@ def tool_view(request, slug: str):
                 out_path = os.path.join(tmpdir, out_name)
                 quality = int(request.POST.get('quality', 60))
                 services.compress_image(first_path, out_path, quality=quality, target_bytes=target_bytes)
+            elif slug == 'photo-frames':
+                out_name = f'{stem}_framed.png'
+                out_path = os.path.join(tmpdir, out_name)
+                frame_style = request.POST.get('frame_style', 'classic')
+                services.apply_photo_frame(first_path, out_path, frame_style=frame_style)
             elif slug == 'convert-image':
                 target_fmt = request.POST.get('target_format', 'png').lower()
                 out_name = f'{stem}.{target_fmt}'
