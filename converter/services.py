@@ -140,7 +140,11 @@ def apply_visual_pdf_edits(
                     w = float(ann.get('w', 0.1)) * pw
                     h = float(ann.get('h', 0.04)) * ph
                     y = (1.0 - float(ann.get('y', 0))) * ph - h
-                    c.setFillColorRGB(1, 1, 1)
+                    bg_hex = ann.get('bgColor', '#ffffff').lstrip('#')
+                    br = int(bg_hex[0:2], 16) / 255.0 if len(bg_hex) == 6 else 1.0
+                    bg = int(bg_hex[2:4], 16) / 255.0 if len(bg_hex) == 6 else 1.0
+                    bb = int(bg_hex[4:6], 16) / 255.0 if len(bg_hex) == 6 else 1.0
+                    c.setFillColorRGB(br, bg, bb)
                     c.rect(x, y, w, h, stroke=0, fill=1)
                 elif kind == 'draw':
                     pts = ann.get('points', [])
