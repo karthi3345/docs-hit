@@ -465,13 +465,24 @@
             }
 
             if (currentMode === 'text') {
+                const underWhiteout = annotations.some(
+                    a => a.pageId === pageId && a.type === 'whiteout' && x >= a.x && x <= a.x + a.w && y >= a.y && y <= a.y + a.h
+                );
+                const items = pdfTextItems[pageId] || [];
+                const hit = underWhiteout ? null : items.find(it => x >= it.x && x <= it.x + it.w && y >= it.y && y <= it.y + it.h);
+
                 const input = document.createElement('input');
                 input.type = 'text';
                 input.placeholder = 'Type here...';
+                if (hit) input.value = hit.str;
+                const useSize = hit ? hit.fontSize : fontSize;
+                const posX = hit ? hit.x * rect.width : (e.clientX - rect.left);
+                const posY = hit ? hit.y * rect.height : (e.clientY - rect.top - useSize);
+
                 input.style.position = 'absolute';
-                input.style.left = (e.clientX - rect.left) + 'px';
-                input.style.top = (e.clientY - rect.top - fontSize) + 'px';
-                input.style.fontSize = (fontSize * zoomScale) + 'px';
+                input.style.left = posX + 'px';
+                input.style.top = posY + 'px';
+                input.style.fontSize = (useSize * zoomScale) + 'px';
                 input.style.fontWeight = isBold ? 'bold' : 'normal';
                 input.style.fontStyle = isItalic ? 'italic' : 'normal';
                 input.style.color = color;
@@ -479,11 +490,32 @@
                 input.style.border = '1px dashed #ffc800';
                 input.style.outline = 'none';
                 input.style.padding = '2px 4px';
+                input.style.minWidth = '140px';
+                input.style.maxWidth = Math.max(140, rect.width - posX - 10) + 'px';
                 input.style.zIndex = '20';
+
                 const commit = () => {
                     const val = input.value.trim();
-                    if (val) {
-                        annotations.push({ pageId, type: 'text', x, y, text: val, color, fontSize, fontFamily, bold: isBold, italic: isItalic });
+                    if (hit) {
+                        if (val === hit.str.trim()) { input.remove(); return; }
+                        let bgColor = '#ffffff';
+                        try {
+                            const pdfCanv = canvas.parentElement.querySelector('canvas:not(.overlay-canvas)');
+                            if (pdfCanv) {
+                                const px = Math.max(0, Math.round(hit.x * pdfCanv.width) - 2);
+                                const py = Math.max(0, Math.round(hit.y * pdfCanv.height) - 2);
+                                const d = pdfCanv.getContext('2d').getImageData(px, py, 1, 1).data;
+                                bgColor = '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+                            }
+                        } catch (_) {}
+                        annotations.push({ pageId, type: 'whiteout', x: Math.max(0, hit.x - 0.005), y: Math.max(0, hit.y - 0.003), w: hit.w + 0.015, h: hit.h * 1.35, bgColor });
+                        if (val) {
+                            annotations.push({ pageId, type: 'text', x: hit.x, y: hit.y, text: val, color, fontSize: useSize, fontFamily, bold: isBold, italic: isItalic });
+                        }
+                        redoStack = [];
+                        redrawAll();
+                    } else if (val) {
+                        annotations.push({ pageId, type: 'text', x, y, text: val, color, fontSize: useSize, fontFamily, bold: isBold, italic: isItalic });
                         redoStack = [];
                         redrawAll();
                     }
