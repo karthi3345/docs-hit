@@ -200,6 +200,7 @@
     <button type="button" class="ctx-item" id="ctx-whiteout">Whiteout</button>
     <button type="button" class="ctx-item" id="ctx-crop" style="display: none;">Crop Image</button>
     <button type="button" class="ctx-item danger" id="ctx-delete-img" style="display: none;">Delete Image</button>
+    <button type="button" class="ctx-item danger" id="ctx-delete-text" style="display: none;">Delete Text</button>
     <button type="button" class="ctx-item" id="ctx-undo">Undo</button>
 </div>
 
@@ -222,6 +223,7 @@
     let pageOverlays = [];
     let pdfTextItems = [];
     let ctxTargetImage = null;
+    let ctxTargetText = null;
 
     const toolbar = document.getElementById('toolbar');
     const uploadPrompt = document.getElementById('upload-prompt');
@@ -262,6 +264,7 @@
     const ctxMenu = document.getElementById('ctx-menu');
     const ctxCrop = document.getElementById('ctx-crop');
     const ctxDeleteImg = document.getElementById('ctx-delete-img');
+    const ctxDeleteText = document.getElementById('ctx-delete-text');
 
     document.addEventListener('click', () => { ctxMenu.style.display = 'none'; });
 
@@ -283,6 +286,13 @@
         if (ctxTargetImage) {
             annotations = annotations.filter(a => a !== ctxTargetImage);
             ctxTargetImage = null;
+            redrawAll();
+        }
+    });
+    ctxDeleteText.addEventListener('click', () => {
+        if (ctxTargetText) {
+            annotations = annotations.filter(a => a !== ctxTargetText);
+            ctxTargetText = null;
             redrawAll();
         }
     });
@@ -438,8 +448,12 @@
             ctxTargetImage = [...annotations].reverse().find(
                 a => a.page === pageIdx && a.type === 'image' && x >= a.x && x <= a.x + a.w && y >= a.y && y <= a.y + a.h
             ) || null;
+            ctxTargetText = [...annotations].reverse().find(
+                a => a.page === pageIdx && a.type === 'text' && Math.abs(x - a.x) <= 0.15 && Math.abs(y - a.y) <= 0.04
+            ) || null;
             ctxCrop.style.display = ctxTargetImage ? 'block' : 'none';
             ctxDeleteImg.style.display = ctxTargetImage ? 'block' : 'none';
+            ctxDeleteText.style.display = ctxTargetText ? 'block' : 'none';
             ctxMenu.style.left = e.clientX + 'px';
             ctxMenu.style.top = e.clientY + 'px';
             ctxMenu.style.display = 'block';
